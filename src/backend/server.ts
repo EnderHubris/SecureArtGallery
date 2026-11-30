@@ -1,5 +1,6 @@
 import cookieParser from "cookie-parser"
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import cors from 'cors';
 import path from "node:path";
 
@@ -7,6 +8,7 @@ import { DeleteSession, FindUserBySession, Login, Register, UPLOAD_DIR as PFP_DI
 import { UPLOAD_DIR as GALLERY_DIR, GetImagesByRoom, ImageInRoom } from "./utilities/gallery_rules";
 
 import { TestSession, uploadMulter } from "./utilities/general";
+
 
 const app = express();
 const port = 8888;
@@ -61,7 +63,18 @@ app.get("/", async (req, res) => {
     return res.send("Hello World!");
 });
 
-app.post("/login", async (req, res) => {
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,   // 15 minutes
+    limit: 10,                  // Limit each IP to 5 requests per window
+    standardHeaders: "draft-8", // Return rate limit info in the RateLimit headers
+    legacyHeaders: false,       // Disable the X-RateLimit-* headers
+    message: {
+        status: 429,
+        success: false,
+        message: "Too many login attempts. Try again later."
+    }
+});
+app.post("/login", loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
 
