@@ -13,12 +13,19 @@ import { TestSession, uploadMulter } from "./utilities/general";
 const app = express();
 const port = 8888;
 
-const allowedOrigins = new Set(
-    (process.env.ALLOWED_ORIGINS ?? "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-);
+if (!process.env.ALLOWED_ORIGINS || process.env.ALLOWED_ORIGINS.length === 0) {
+    console.error("[-] ALLOWED_ORIGINS is missing!");
+    process.exit(1);
+}
+
+const allowedOrigins = new Set();
+for (const origin of process.env.ALLOWED_ORIGINS.split(',')) {
+    allowedOrigins.add(`http://${origin.trim()}`);
+    allowedOrigins.add(`http://${origin.trim()}:5173`);
+
+    allowedOrigins.add(`https://${origin.trim()}`);
+    allowedOrigins.add(`https://${origin.trim()}:5173`);
+}
 console.log("[*] CORS allowed origins:", allowedOrigins);
 
 const defaultUser = {
