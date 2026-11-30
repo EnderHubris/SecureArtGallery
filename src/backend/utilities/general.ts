@@ -1,6 +1,6 @@
 import { db } from "../db";
 import {
-    eq, or, sql, asc
+    eq, sql, asc
 } from "drizzle-orm";
 import * as schema from "../../../database/schema";
 
@@ -8,9 +8,22 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
-export function str2sha256(value: string) {
-    return createHash("sha256")
-        .update(value)
+if (!process.env.SALT || process.env.SALT.length === 0) {
+    console.error("[-] Missing SALT from environment!");
+    process.exit(1);
+}
+
+export function hashPasswd(value: string) {
+    // salt credential
+    const passwd = value + process.env.SALT;
+    const passwd_hash = createHash("sha256")
+        .update(passwd)
+        .digest("hex");
+
+    const encoded_hash = Buffer.from(process.env.SALT + passwd_hash, 'utf8').toString('base64');
+
+    return createHash("sha512")
+        .update(encoded_hash)
         .digest("hex");
 }
 function str2md5(value: string): string {
@@ -22,7 +35,7 @@ function str2md5(value: string): string {
 
 // component shared by server and some routes
 import multer from "multer";
-import { CheckSession, FindSession } from "./session_utils";
+import { CheckSession } from "./session_utils";
 import { DeleteSession, FindUserByID, FindUserBySession } from "./user_rules";
 import { roleMap } from "./admin_rules";
 import { UserDataSelect, type UserData } from "./m_types";
@@ -128,7 +141,7 @@ export async function UploadImage(image: Express.Multer.File|undefined|null, UPL
  */
 export async function CheckPassword(uid: string, password: string) {
     if (uid.length === 0 || password.length === 0) return false;
-    const password_hash = str2sha256(password);
+    const password_hash = hashPasswd(password);
 
     try {
         const [user] = await db.select({

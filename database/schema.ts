@@ -14,7 +14,7 @@ export const users = pgTable("users", {
     image: varchar("image", { length: 42 }).notNull().default("guest.png"),   // user-uploaded file names are MD5 hash strings
     username: varchar("username", { length: 18 }).unique().notNull(),
     email: varchar("email", { length: 64 }).unique().notNull(),
-    password_hash: varchar("password_hash", { length: 64 }).notNull(),    // SHA-256
+    password_hash: varchar("password_hash", { length: 128 }).notNull(),    // SHA-512
     role: varchar("role", { length: 10 }).notNull().default("guest"),     // guest, employee, admin
     sudo: boolean("sudo").default(false).notNull(),
     banned: boolean("banned").default(false).notNull(),

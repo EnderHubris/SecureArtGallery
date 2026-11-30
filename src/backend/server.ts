@@ -1,5 +1,6 @@
 import cookieParser from "cookie-parser"
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import cors from 'cors';
 import path from "node:path";
 
@@ -8,15 +9,23 @@ import { UPLOAD_DIR as GALLERY_DIR, GetImagesByRoom, ImageInRoom } from "./utili
 
 import { TestSession, uploadMulter } from "./utilities/general";
 
+
 const app = express();
 const port = 8888;
 
-const allowedOrigins = new Set(
-    (process.env.ALLOWED_ORIGINS ?? "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-);
+if (!process.env.ALLOWED_ORIGINS || process.env.ALLOWED_ORIGINS.length === 0) {
+    console.error("[-] ALLOWED_ORIGINS is missing!");
+    process.exit(1);
+}
+
+const allowedOrigins = new Set();
+for (const origin of process.env.ALLOWED_ORIGINS.split(',')) {
+    allowedOrigins.add(`http://${origin.trim()}`);
+    allowedOrigins.add(`http://${origin.trim()}:5173`);
+
+    allowedOrigins.add(`https://${origin.trim()}`);
+    allowedOrigins.add(`https://${origin.trim()}:5173`);
+}
 console.log("[*] CORS allowed origins:", allowedOrigins);
 
 const defaultUser = {
@@ -61,7 +70,18 @@ app.get("/", async (req, res) => {
     return res.send("Hello World!");
 });
 
-app.post("/login", async (req, res) => {
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,   // 15 minutes
+    limit: 10,                  // Limit each IP to 5 requests per window
+    standardHeaders: "draft-8", // Return rate limit info in the RateLimit headers
+    legacyHeaders: false,       // Disable the X-RateLimit-* headers
+    message: {
+        status: 429,
+        success: false,
+        message: "Too many login attempts. Try again later."
+    }
+});
+app.post("/login", loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
 

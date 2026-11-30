@@ -5,6 +5,25 @@ import {
 import * as schema from "./schema";
 import { createHash } from "node:crypto";
 
+if (!process.env.SALT || process.env.SALT.length === 0) {
+    console.error("[-] Missing SALT from environment!");
+    process.exit(1);
+}
+
+function hashPasswd(value: string) {
+    // salt credential
+    const passwd = value + process.env.SALT;
+    const passwd_hash = createHash("sha256")
+        .update(passwd)
+        .digest("hex");
+
+    const encoded_hash = Buffer.from(process.env.SALT + passwd_hash, 'utf8').toString('base64');
+
+    return createHash("sha512")
+        .update(encoded_hash)
+        .digest("hex");
+}
+
 const dbu = process.env.PG_USER;
 const dbupwd = process.env.PG_PASSWORD;
 const dbuhost = process.env.PG_HOST;
@@ -25,9 +44,7 @@ if (!process.env.ADM_EMAIL) {
 try {
     console.log(`[!] Inserting Default Admin: ${dbu}/${dbname}`);
 
-    const password_hash = createHash("sha256")
-        .update(process.env.ADM_PASSWORD)
-        .digest("hex");
+    const password_hash = hashPasswd(process.env.ADM_PASSWORD);
 
     const defaultAdmin = {
         username: process.env.ADM_USERNAME ?? "admin",
