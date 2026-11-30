@@ -4,7 +4,7 @@ import {
 } from "drizzle-orm";
 import * as schema from "../../../database/schema";
 import { DeleteSession, FindUser, FindUserByID, FindUserBySession } from "./user_rules";
-import { str2sha256 } from "./general";
+import { hashPasswd } from "./general";
 
 export const roleMap: Record<string, number> = {
     guest: 0,
@@ -134,7 +134,7 @@ export async function CreateNewEmployee(
         await db.insert(schema.users).values({
             username: username,
             email: email,
-            password_hash: str2sha256(password), 
+            password_hash: hashPasswd(password), 
             role: role
         });
 

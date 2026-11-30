@@ -4,7 +4,7 @@ import {
 } from "drizzle-orm";
 import * as schema from "../../../database/schema";
 
-import { CheckPassword, str2sha256, UploadImage } from "./general";
+import { CheckPassword, hashPasswd, UploadImage } from "./general";
 import { ClearSessions, FindSession, GenerateJWT, SESSION_LIFETIME } from "./session_utils";
 
 import path from "node:path";
@@ -144,7 +144,7 @@ export async function Login(username: string, password: string) {
         }
 
         // check password_hash
-        if (user.password_hash !== str2sha256(password)) {
+        if (user.password_hash !== hashPasswd(password)) {
             console.warn(`[DB-LOGIN ${new Date().toDateString()}] authentication failed as ${username}`);
             return {
                 "success": false,
@@ -198,7 +198,7 @@ export async function Register(
         await db.insert(schema.users).values({
             username: username,
             email: email,
-            password_hash: str2sha256(password),
+            password_hash: hashPasswd(password),
             image: filename
         })
 
@@ -253,7 +253,7 @@ export async function UpdateProfile(
             n_values.email = email;
 
         if (n_password && n_password.length > 0)
-            n_values.password_hash = str2sha256(n_password);
+            n_values.password_hash = hashPasswd(n_password);
 
         let pfp_changed = false;
         if (image) {
